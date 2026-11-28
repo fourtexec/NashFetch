@@ -3,13 +3,20 @@ set -eu
 
 install_nashfetch() (
     mode=${1:-install}
-    case "$mode" in install|--update) ;; *) echo "Usage: install.sh [--update]" >&2; exit 2 ;; esac
+    case "$mode" in install|--update|--daily) ;; *) echo "Usage: install.sh [--update]" >&2; exit 2 ;; esac
     [ "$(uname -s)" = Linux ] || { echo "NashFetch requires Linux." >&2; exit 1; }
     case "$(uname -m)" in
         x86_64|amd64) arch=x86_64 ;;
         aarch64|arm64) arch=aarch64 ;;
         *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
     esac
+    platform=linux
+    case "${PREFIX:-}" in */com.termux/files/usr) platform=android ;; esac
+    if [ -n "${TERMUX_VERSION:-}" ]; then platform=android; fi
+    if [ "$platform" = android ]; then
+        : "${PREFIX:?Termux PREFIX must be set}"
+        if ! command -v flock >/dev/null; then echo 'Install dependencies: pkg install util-linux' >&2; exit 1; fi
+    fi
     repo=https://github.com/fourtexec/NashFetch/releases
     mirror=https://raw.githubusercontent.com/fourtexec/NashFetch/release-assets
     bin=$HOME/.local/bin
@@ -17,7 +24,13 @@ install_nashfetch() (
     units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
     mkdir -p "$bin" "$share"
     exec 9>"$share/install.lock"
-    flock 9
+    if [ "$mode" = --daily ]; then
+        flock -n 9 || exit 0
+        if [ -f "$share/last-check" ] && [ -n "$(find "$share/last-check" -mmin -1440 -print)" ]; then exit 0; fi
+        touch "$share/last-check"
+    else
+        flock 9
+    fi
     tmp=$(mktemp -d "$bin/.nashfetch.XXXXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     trap 'exit 1' HUP INT TERM
@@ -32,7 +45,7 @@ install_nashfetch() (
     fetch "$repo/latest/download/VERSION" "$mirror/VERSION" "$tmp/VERSION"
     version=$(cat "$tmp/VERSION")
     printf '%s\n' "$version" | grep -Exq '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Invalid release version" >&2; exit 1; }
-    if [ "$mode" = --update ] && [ -x "$bin/nashfetch" ]; then
+    if [ "$mode" != install ] && [ -x "$bin/nashfetch" ]; then
         current=$("$bin/nashfetch" --version)
         current=${current#nashfetch }
         if [ "$(printf '%s\n' "$current" "$version" | sort -V | tail -1)" = "$current" ]; then
@@ -40,7 +53,9 @@ install_nashfetch() (
             exit 0
         fi
     fi
-    asset=nashfetch-linux-$arch.tar.gz
+    asset=nashfetch-$platform-$arch.tar.gz
+    # Cached latest-version responses may still point to a pre-Android release.
+    case "$platform:$version" in android:1.0.0|android:1.0.1) asset=nashfetch-linux-$arch.tar.gz ;; esac
     url=$repo/download/v$version
     fallback=$mirror/v$version
     fetch "$url/$asset.sha256" "$fallback/$asset.sha256" "$tmp/checksum"
@@ -57,15 +72,22 @@ install_nashfetch() (
         tar -xzf "$asset" nashfetch install.sh nashfetch-cache.service nashfetch-cache.timer nashfetch-update.service nashfetch-update.timer
         [ "$(./nashfetch --version)" = "nashfetch $version" ]
     )
-    mkdir -p "$units"
     install -m755 "$tmp/install.sh" "$share/update.sh.new"
     mv -f "$share/update.sh.new" "$share/update.sh"
+    chmod 755 "$tmp/nashfetch"
+    mv -f "$tmp/nashfetch" "$bin/nashfetch"
+    if [ "$platform" = android ]; then
+        mkdir -p "$PREFIX/bin"
+        ln -sfn "$bin/nashfetch" "$PREFIX/bin/nashfetch"
+        touch "$share/last-check"
+        echo "Installed NashFetch $version for Termux. Run: nashfetch"
+        return 0
+    fi
+    mkdir -p "$units"
     for name in nashfetch-cache.service nashfetch-cache.timer nashfetch-update.service nashfetch-update.timer; do
         install -m644 "$tmp/$name" "$units/$name.new"
         mv -f "$units/$name.new" "$units/$name"
     done
-    chmod 755 "$tmp/nashfetch"
-    mv -f "$tmp/nashfetch" "$bin/nashfetch"
     if command -v systemctl >/dev/null && systemctl --user daemon-reload 2>/dev/null; then
         if [ "$mode" = install ]; then systemctl --user enable --now nashfetch-cache.timer nashfetch-update.timer; fi
     else

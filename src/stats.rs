@@ -113,29 +113,52 @@ impl Snapshot {
                 n.next()?.parse().ok()?,
             ])
         });
-        let root_disk = rustix::fs::statvfs("/").ok().and_then(|s| {
-            Some(usage(
-                s.f_blocks.checked_mul(s.f_frsize)?,
-                s.f_bfree.checked_mul(s.f_frsize)?,
-            ))
-        });
+        let root_disk = rustix::fs::statvfs(crate::platform::storage_path())
+            .ok()
+            .and_then(|s| {
+                Some(usage(
+                    s.f_blocks.checked_mul(s.f_frsize)?,
+                    s.f_bfree.checked_mul(s.f_frsize)?,
+                ))
+            });
         Self {
-            hostname: read("/proc/sys/kernel/hostname"),
+            hostname: if crate::platform::termux() {
+                crate::platform::property("ro.product.model")
+                    .or_else(|| read("/proc/sys/kernel/hostname"))
+            } else {
+                read("/proc/sys/kernel/hostname")
+            },
             user: env::var("USER").ok(),
-            os: read("/etc/os-release")
-                .or_else(|| read("/usr/lib/os-release"))
-                .and_then(|s| {
-                    s.lines().find_map(|l| {
-                        l.strip_prefix("PRETTY_NAME=")
-                            .map(|v| v.trim_matches(['"', '\'']).into())
+            os: if crate::platform::termux() {
+                Some(
+                    crate::platform::property("ro.build.version.release").map_or_else(
+                        || "Android (Termux)".to_owned(),
+                        |v| format!("Android {v} (Termux)"),
+                    ),
+                )
+            } else {
+                read("/etc/os-release")
+                    .or_else(|| read("/usr/lib/os-release"))
+                    .and_then(|s| {
+                        s.lines().find_map(|l| {
+                            l.strip_prefix("PRETTY_NAME=")
+                                .map(|v| v.trim_matches(['"', '\'']).into())
+                        })
                     })
-                }),
+            },
             kernel: read("/proc/sys/kernel/osrelease"),
             arch: env::consts::ARCH,
             cpu: records
                 .iter()
-                .find_map(|r| r.get("model name").or_else(|| r.get("Processor")).cloned()),
-            logical_cpus: (!records.is_empty()).then_some(records.len()),
+                .find_map(|r| r.get("model name").or_else(|| r.get("Processor")).cloned())
+                .or_else(|| {
+                    crate::platform::termux()
+                        .then(|| crate::platform::property("ro.soc.model"))
+                        .flatten()
+                }),
+            logical_cpus: (!records.is_empty())
+                .then_some(records.len())
+                .or_else(|| std::thread::available_parallelism().ok().map(|n| n.get())),
             physical_cores: cores.map(|s| s.len()).filter(|n| *n > 0),
             uptime_seconds: read("/proc/uptime").and_then(|s| s.split('.').next()?.parse().ok()),
             cpu_usage_percent: if sample { sample_cpu() } else { None },

@@ -19,6 +19,7 @@ impl Metric {
     pub fn label(self) -> &'static str {
         match self {
             Self::Ram => tr("ОЗУ", "RAM"),
+            Self::Disk if crate::platform::termux() => tr("Диск ~", "Disk ~"),
             Self::Disk => tr("Диск /", "Disk /"),
         }
     }

@@ -145,6 +145,9 @@ fn navigate(
             if !menu && let Some(metric) = page {
                 let title = match metric {
                     Metric::Ram => tr("ОЗУ · процессы по RSS", "RAM · processes by RSS"),
+                    Metric::Disk if crate::platform::termux() => {
+                        tr("Домашний каталог · типы файлов", "Home · file types")
+                    }
                     Metric::Disk => tr("Диск / · типы файлов", "Disk / · file types"),
                 };
                 write!(
@@ -159,10 +162,7 @@ fn navigate(
                 write!(
                     out,
                     "{}",
-                    fit(
-                        tr("Чтение каталогов раздела /…", "Scanning directories on /…"),
-                        w.into()
-                    )
+                    fit(tr("Чтение каталогов…", "Scanning directories…"), w.into())
                 )?;
             }
             for (i, line) in content.iter().skip(offset).take(body).enumerate() {

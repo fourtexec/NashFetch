@@ -63,7 +63,12 @@ fn directory() -> io::Result<PathBuf> {
         .ok_or_else(|| {
             io::Error::other(tr("не задан каталог кэша", "No cache directory configured"))
         })?;
-    Ok(base.join("nashfetch"))
+    let dir = base.join("nashfetch");
+    Ok(if crate::platform::termux() {
+        dir.join("termux-home")
+    } else {
+        dir
+    })
 }
 
 fn read(dir: &Path) -> io::Result<Snapshot> {
@@ -76,7 +81,7 @@ pub fn load() -> Option<Snapshot> {
 }
 
 fn collect(cancel: &AtomicBool) -> io::Result<Snapshot> {
-    let files = details::file_types(Path::new("/"), cancel)?;
+    let files = details::file_types(&crate::platform::storage_path(), cancel)?;
     Ok(Snapshot {
         updated_at: now(),
         files,

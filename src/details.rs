@@ -115,10 +115,17 @@ impl FileTypes {
                 size(total),
                 tr("Ошибок доступа/чтения", "Read errors")
             ),
-            tr(
-                "Доля от учтённых блоков файлов на разделе /.",
-                "Share of allocated file blocks counted on /.",
-            )
+            if crate::platform::termux() {
+                tr(
+                    "Доля от учтённых файлов домашнего каталога Termux.",
+                    "Share of allocated file blocks in the Termux home directory.",
+                )
+            } else {
+                tr(
+                    "Доля от учтённых блоков файлов на разделе /.",
+                    "Share of allocated file blocks counted on /.",
+                )
+            }
             .into(),
         ];
         for (ext, bytes) in &self.groups {

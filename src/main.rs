@@ -7,6 +7,7 @@ mod details;
 mod effects;
 mod language;
 mod logos;
+mod platform;
 mod scenes;
 mod settings;
 mod stats;
@@ -137,7 +138,14 @@ fn rows(s: &Snapshot) -> Vec<String> {
     );
     row("Memory", s.memory.as_ref().map(capacity));
     row("Swap", s.swap.as_ref().map(capacity));
-    row("Disk /", s.root_disk.as_ref().map(capacity));
+    row(
+        if platform::termux() {
+            "Disk ~"
+        } else {
+            "Disk /"
+        },
+        s.root_disk.as_ref().map(capacity),
+    );
     rows
 }
 
@@ -451,6 +459,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             color: capable && !args.no_color && env::var_os("NO_COLOR").is_none(),
         };
         if capable && io::stdin().is_terminal() && !args.once && !args.no_motion {
+            if platform::termux() {
+                platform::daily_update();
+            }
             return Ok(ui::open(&mut out, &mut view, &s, args.settings)?);
         }
         if tty {

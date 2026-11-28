@@ -16,6 +16,14 @@ wget -qO- https://raw.githubusercontent.com/fourtexec/NashFetch/main/install.sh 
 
 [English guide](README.en.md)
 
+## Termux (Android)
+
+На ARM64-телефоне или в x86-64 эмуляторе с Android 7+ выполните ту же команду установки из раздела выше. Если не хватает утилит, установите их через `pkg install wget tar coreutils util-linux`. Установщик выбирает нативную сборку Android и добавляет команду в `$PREFIX/bin`.
+
+Запуск: `nashfetch`. Для короткого вывода: `nashfetch --once`. Для проверки обновления вручную: `sh ~/.local/share/nashfetch/update.sh --update`. При открытии интерактивной панели NashFetch проверяет обновления в фоне до одного раза в сутки; отключение — `NASHFETCH_NO_AUTOUPDATE=1`.
+
+Кольцо диска показывает использование файловой системы, содержащей домашний каталог Termux. Разбивка по расширениям учитывает доступные файлы внутри `$HOME`. Android может ограничивать список процессов и сведения о CPU. Первый кэш создаётся при открытии детализации; пересобрать его можно командой `nashfetch refresh-cache`.
+
 ## Запуск
 
 В каталоге проекта с установленным Rust и Cargo:
