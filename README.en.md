@@ -13,7 +13,7 @@ wget -qO- https://raw.githubusercontent.com/fourtexec/NashFetch/main/install.sh 
 nashfetch --lang en
 ```
 
-The installer verifies the release archive against its published SHA-256 checksum and installs the executable in `~/.local/bin`. Add that directory to your PATH if needed. With user systemd available it enables background disk indexing and daily stable-release updates. Disable updates with `systemctl --user disable --now nashfetch-update.timer`. Run a manual check with `~/.local/share/nashfetch/update.sh --update`.
+If the release download fails, the installer retries from the repository’s release-assets branch on raw.githubusercontent.com. The installer verifies the release archive against its published SHA-256 checksum and installs the executable in `~/.local/bin`. Add that directory to your PATH if needed. With user systemd available it enables background disk indexing and daily stable-release updates. Disable updates with `systemctl --user disable --now nashfetch-update.timer`. Run a manual check with `~/.local/share/nashfetch/update.sh --update`.
 
 ## Controls
 

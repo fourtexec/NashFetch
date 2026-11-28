@@ -1,5 +1,9 @@
 name: CI
-on: [push, pull_request]
+on:
+  push:
+    branches-ignore: [release-assets]
+    tags: ['v*']
+  pull_request:
 permissions:
   contents: read
 jobs:

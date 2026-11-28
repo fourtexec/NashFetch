@@ -11,6 +11,7 @@ install_nashfetch() (
         *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
     esac
     repo=https://github.com/fourtexec/NashFetch/releases
+    mirror=https://raw.githubusercontent.com/fourtexec/NashFetch/release-assets
     bin=$HOME/.local/bin
     share=$HOME/.local/share/nashfetch
     units=${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user
@@ -20,8 +21,15 @@ install_nashfetch() (
     tmp=$(mktemp -d "$bin/.nashfetch.XXXXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     trap 'exit 1' HUP INT TERM
-    fetch() { wget --https-only -q --timeout=30 --tries=3 -O "$2" "$1" || { echo "Download failed: $1" >&2; return 1; }; }
-    fetch "$repo/latest/download/VERSION" "$tmp/VERSION"
+    download() {
+        wget --https-only --no-verbose --timeout=12 --tries="$3" -O "$2" "$1"
+    }
+    fetch() {
+        download "$1" "$3" 1 && return 0
+        echo "Retrying via the NashFetch release mirror: $2" >&2
+        download "$2" "$3" 3
+    }
+    fetch "$repo/latest/download/VERSION" "$mirror/VERSION" "$tmp/VERSION"
     version=$(cat "$tmp/VERSION")
     printf '%s\n' "$version" | grep -Exq '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Invalid release version" >&2; exit 1; }
     if [ "$mode" = --update ] && [ -x "$bin/nashfetch" ]; then
@@ -34,13 +42,18 @@ install_nashfetch() (
     fi
     asset=nashfetch-linux-$arch.tar.gz
     url=$repo/download/v$version
-    fetch "$url/$asset" "$tmp/$asset"
-    fetch "$url/$asset.sha256" "$tmp/checksum"
+    fallback=$mirror/v$version
+    fetch "$url/$asset.sha256" "$fallback/$asset.sha256" "$tmp/checksum"
     (
         cd "$tmp"
         digest=$(awk -v name="$asset" '$2==name {print $1}' checksum)
-        printf '%s\n' "$digest" | grep -Exq '[0-9a-f]{64}' || exit 1
-        printf '%s  %s\n' "$digest" "$asset" | sha256sum -c -
+        printf '%s\n' "$digest" | grep -Exq '[0-9a-f]{64}' || { echo "Invalid checksum for $asset" >&2; exit 1; }
+        verify() { printf '%s  %s\n' "$digest" "$asset" | sha256sum -c -; }
+        if ! download "$url/$asset" "$asset" 1 || ! verify; then
+            echo "Retrying $asset via the NashFetch release mirror." >&2
+            download "$fallback/$asset" "$asset" 3
+            verify
+        fi
         tar -xzf "$asset" nashfetch install.sh nashfetch-cache.service nashfetch-cache.timer nashfetch-update.service nashfetch-update.timer
         [ "$(./nashfetch --version)" = "nashfetch $version" ]
     )

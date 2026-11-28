@@ -12,7 +12,7 @@
 wget -qO- https://raw.githubusercontent.com/fourtexec/NashFetch/main/install.sh | sh
 ```
 
-Скрипт устанавливает бинарник в `~/.local/bin`, сверяет SHA-256 архива и включает пользовательские таймеры systemd для кэша и ежедневной проверки стабильных релизов. Отключение обновлений: `systemctl --user disable --now nashfetch-update.timer`. Проверка вручную: `~/.local/share/nashfetch/update.sh --update`. Язык выбирается по локали системы; доступны `--lang en`, `--lang ru` и сохранение языка в настройках.
+Скрипт устанавливает бинарник в `~/.local/bin`, при сбое скачивания использует копию релиза на raw.githubusercontent.com, сверяет SHA-256 архива и включает пользовательские таймеры systemd для кэша и ежедневной проверки стабильных релизов. Отключение обновлений: `systemctl --user disable --now nashfetch-update.timer`. Проверка вручную: `~/.local/share/nashfetch/update.sh --update`. Язык выбирается по локали системы; доступны `--lang en`, `--lang ru` и сохранение языка в настройках.
 
 [English guide](README.en.md)
 

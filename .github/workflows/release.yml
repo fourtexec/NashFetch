@@ -31,6 +31,10 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release-assets
+          path: mirror
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -41,5 +45,15 @@ jobs:
           cd dist
           sha256sum -c *.sha256
           printf '%s\n' "${GITHUB_REF_NAME#v}" > VERSION
+          mkdir -p "../mirror/$GITHUB_REF_NAME"
+          cp ./* "../mirror/$GITHUB_REF_NAME/"
+          cp VERSION ../mirror/VERSION
+          git -C ../mirror config user.name 'github-actions[bot]'
+          git -C ../mirror config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C ../mirror add VERSION "$GITHUB_REF_NAME"
+          if ! git -C ../mirror diff --cached --quiet; then
+            git -C ../mirror commit -m "Mirror $GITHUB_REF_NAME release assets"
+            git -C ../mirror push origin HEAD:release-assets
+          fi
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "NashFetch ${GITHUB_REF_NAME#v}" --generate-notes ./*
           gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
