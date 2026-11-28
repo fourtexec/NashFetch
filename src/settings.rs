@@ -20,6 +20,8 @@ pub enum Effect {
 pub struct Settings {
     pub language: crate::language::Language,
     pub theme: Theme,
+    pub clock: bool,
+    pub motif: crate::motif::Motif,
     pub animation: Effect,
     pub speed: u8,
     pub density: u8,
@@ -36,6 +38,8 @@ impl Default for Settings {
         Self {
             language: Default::default(),
             theme: Theme::Dark,
+            clock: true,
+            motif: Default::default(),
             animation: Effect::Off,
             speed: 3,
             density: 3,
@@ -86,7 +90,7 @@ impl Settings {
         fs::write(&tmp, serde_json::to_vec_pretty(self)?)?;
         fs::rename(tmp, path)
     }
-    pub fn items(&self) -> [(&'static str, String); 12] {
+    pub fn items(&self) -> [(&'static str, String); 14] {
         let toggle = |v| {
             if v {
                 tr("Вкл", "On").into()
@@ -110,10 +114,7 @@ impl Settings {
             (tr("Скорость", "Speed"), format!("{} / 5", self.speed)),
             (tr("Плотность", "Density"), format!("{} / 5", self.density)),
             (tr("Логотип NashFetch", "NashFetch logo"), toggle(self.logo)),
-            (
-                tr("Иконки ОС и оболочки", "OS and shell icons"),
-                toggle(self.icons),
-            ),
+            (tr("Системные иконки", "System icons"), toggle(self.icons)),
             (tr("Диаграмма", "Chart"), toggle(self.charts)),
             (tr("Система", "System"), toggle(self.system)),
             (tr("Процессор", "CPU"), toggle(self.cpu)),
@@ -127,6 +128,11 @@ impl Settings {
                     crate::language::Language::En => "English",
                 }
                 .into(),
+            ),
+            (tr("Часы", "Clock"), toggle(self.clock)),
+            (
+                tr("Центральный знак", "Center emblem"),
+                self.motif.label().into(),
             ),
         ]
     }
@@ -148,6 +154,8 @@ impl Settings {
                 crate::language::Language::value_variants(),
                 step,
             ),
+            12 => self.clock = !self.clock,
+            13 => cycle(&mut self.motif, crate::motif::Motif::value_variants(), step),
             _ => {}
         }
     }

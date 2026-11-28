@@ -1,17 +1,20 @@
 use crate::language::tr;
 mod art;
 mod brand;
+mod btrfs;
 mod cache;
 mod charts;
 mod details;
 mod effects;
 mod language;
 mod logos;
+mod motif;
 mod platform;
 mod scenes;
 mod settings;
 mod stats;
 mod ui;
+mod wall_clock;
 
 use art::Theme;
 use clap::Parser;
@@ -53,6 +56,9 @@ struct Args {
     /// Landscape and heading palette
     #[arg(long, value_enum)]
     theme: Option<Theme>,
+    /// Choose the illustration in the center of the dashboard
+    #[arg(long, value_enum)]
+    motif: Option<motif::Motif>,
     /// Select an ambient animation
     #[arg(long, value_enum)]
     animation: Option<settings::Effect>,
@@ -146,6 +152,33 @@ fn rows(s: &Snapshot) -> Vec<String> {
         },
         s.root_disk.as_ref().map(capacity),
     );
+    for volume in &s.btrfs {
+        let mut text = format!(
+            "{} · {} {}",
+            volume.mount,
+            size(volume.available_bytes),
+            tr("доступно", "available")
+        );
+        if let Some(free) = volume.estimated_free_bytes {
+            text.push_str(&format!(
+                " · {} {}",
+                size(free),
+                tr("оценка", "estimated free")
+            ));
+        }
+        row("Btrfs", Some(text));
+        if let (Some(used), Some(total)) = (volume.device_used_bytes, volume.device_bytes) {
+            row(
+                "Btrfs dev",
+                Some(format!(
+                    "{} / {} · {}",
+                    size(used),
+                    size(total),
+                    tr("физически", "physical")
+                )),
+            );
+        }
+    }
     rows
 }
 
@@ -212,7 +245,7 @@ impl Dashboard {
                 }
                 match row.split_whitespace().next().unwrap_or("") {
                     "CPU" | "Topology" | "Load" => self.prefs.cpu,
-                    "Memory" | "Disk" | "Swap" => self.prefs.storage,
+                    "Memory" | "Disk" | "Swap" | "Btrfs" => self.prefs.storage,
                     _ => self.prefs.system,
                 }
             })
@@ -221,11 +254,15 @@ impl Dashboard {
     }
 
     fn layout(&self, s: &Snapshot, width: usize, height: usize) -> Layout {
-        let header = if self.art && self.prefs.logo {
+        let mut header = if self.art && self.prefs.logo {
             brand::centered(width, height.saturating_sub(15).clamp(1, 6), self.color)
         } else {
             Vec::new()
         };
+        if self.art {
+            let room = height.saturating_sub(header.len() + 16).min(8);
+            header.extend(motif::centered(&self.prefs, width, room, self.color));
+        }
         let height = height.saturating_sub(header.len());
         let wide = width >= 56 && self.prefs.charts;
         let diameter = if wide {
@@ -244,7 +281,7 @@ impl Dashboard {
         let info = self.visible_info();
         let beside = left >= 68;
         let art_height = if beside {
-            28
+            (height.saturating_sub(2) * 2 / self.icons.len().max(1)).clamp(6, 28)
         } else {
             height.saturating_sub(info.len() + 1).clamp(3, 13) * 2
         };
@@ -311,10 +348,26 @@ impl Dashboard {
         for i in 0..info.len().max(logo_rows.len()) {
             let (mut line, w) = logo_rows.get(i).cloned().unwrap_or_default();
             line.push_str(&" ".repeat(margin.saturating_sub(w)));
-            let text = fit(
-                info.get(i).map(|s| s.as_str()).unwrap_or(""),
-                left.saturating_sub(margin),
-            );
+            let raw = info.get(i).map(|s| s.as_str()).unwrap_or("");
+            let symbol = if self.art && self.prefs.icons && i > 0 {
+                match raw.split_whitespace().next() {
+                    Some("OS") => "◈ ",
+                    Some("Kernel") => "⚙ ",
+                    Some("Uptime") => "◷ ",
+                    Some("Desktop") => "▣ ",
+                    Some("Shell") => "❯ ",
+                    Some("CPU") => "▦ ",
+                    Some("Topology") => "⋈ ",
+                    Some("Load") => "∿ ",
+                    Some("Memory") => "▥ ",
+                    Some("Swap") => "⇄ ",
+                    Some("Disk" | "Btrfs") => "▤ ",
+                    _ => "",
+                }
+            } else {
+                ""
+            };
+            let text = fit(&format!("{symbol}{raw}"), left.saturating_sub(margin));
             let cols = margin + text.width();
             if i == 0 {
                 line.push_str(&tint(&text, self.prefs.theme, self.color));
@@ -407,6 +460,9 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(theme) = args.theme {
         prefs.theme = theme;
     }
+    if let Some(motif) = args.motif {
+        prefs.motif = motif;
+    }
     if let Some(animation) = args.animation {
         prefs.animation = animation;
     }
@@ -473,6 +529,14 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 } else {
                     writeln!(out, "{line}")?;
                 }
+            }
+            if view.prefs.clock && w >= 18 {
+                writeln!(
+                    out,
+                    "{:>width$}",
+                    wall_clock::local(),
+                    width = usize::from(w)
+                )?;
             }
         } else {
             if let Some(img) = &view.custom {

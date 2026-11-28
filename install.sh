@@ -70,8 +70,15 @@ install_nashfetch() (
             verify
         fi
         tar -xzf "$asset" nashfetch install.sh nashfetch-cache.service nashfetch-cache.timer nashfetch-update.service nashfetch-update.timer
+        if tar -tzf "$asset" | grep -Fxq 'notices/NOTICE.md'; then
+            tar -xzf "$asset" notices/NOTICE.md notices/font-logos.LICENSE notices/devicon.LICENSE notices/termux.LICENSE
+        fi
         [ "$(./nashfetch --version)" = "nashfetch $version" ]
     )
+    if [ -d "$tmp/notices" ]; then
+        mkdir -p "$share/notices"
+        install -m644 "$tmp"/notices/* "$share/notices/"
+    fi
     install -m755 "$tmp/install.sh" "$share/update.sh.new"
     mv -f "$share/update.sh.new" "$share/update.sh"
     chmod 755 "$tmp/nashfetch"

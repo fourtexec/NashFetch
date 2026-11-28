@@ -83,6 +83,7 @@ fn navigate(
     let mut scan: Option<Scan> = None;
     let mut offset: usize = 0;
     let mut dirty = true;
+    let mut clock_text = String::new();
     let (mut w, mut h) = terminal::size()?;
     let mut layout = view.layout(s, w.into(), h.into());
     while !stop.load(Ordering::Relaxed) {
@@ -131,7 +132,9 @@ fn navigate(
                 .max((selected + 1).saturating_sub(body));
         }
         offset = offset.min(content.len().saturating_sub(body));
+        let clock = view.prefs.clock && w >= 18;
         if dirty {
+            clock_text.clear();
             let base = view.prefs.theme.base(view.color);
             write!(out, "{base}")?;
             execute!(out, MoveTo(0, 0), Clear(ClearType::All))?;
@@ -206,7 +209,14 @@ fn navigate(
                 )
             };
             execute!(out, MoveTo(0, h.saturating_sub(1)))?;
-            write!(out, "{}", fit(hint, w.into()))?;
+            write!(
+                out,
+                "{}",
+                fit(
+                    hint,
+                    usize::from(w).saturating_sub(if clock { 10 } else { 0 })
+                )
+            )?;
             out.flush()?;
             if page.is_none() || menu {
                 let mut mask = Vec::new();
@@ -217,6 +227,15 @@ fn navigate(
                 particles.reset(&mask, w, h.saturating_sub(1));
             }
             dirty = false;
+        }
+        if clock {
+            let time = crate::wall_clock::local();
+            if time != clock_text {
+                execute!(out, MoveTo(w - 8, h.saturating_sub(1)))?;
+                write!(out, "{}{time}", view.prefs.theme.base(view.color))?;
+                out.flush()?;
+                clock_text = time;
+            }
         }
         let animated =
             (menu || page.is_none()) && view.prefs.animation != crate::settings::Effect::Off;

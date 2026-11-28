@@ -1,0 +1,3 @@
+The raster catalog includes distribution and desktop marks from [Font Logos](https://github.com/Lukas-W/font-logos/tree/d3bf5d299e54595db1b19681a0cc57ab10454857), recolored for terminals. See font-logos.LICENSE. Bash, Zsh and PowerShell artwork is from [Devicon v2.17.0](https://github.com/devicons/devicon/tree/v2.17.0), see devicon.LICENSE. The Fish, Nu and generic terminal pictograms are NashFetch illustrations.
+
+The separate unmodified termux.png is the launcher artwork distributed by the [Termux project](https://github.com/termux/termux-app/blob/8629e632fcb95da272221be327db653fb24befe9/app/src/main/res/mipmap-xhdpi/ic_launcher.png), under GPL-3.0-only. See termux.LICENSE. Project names and logos belong to their respective owners.

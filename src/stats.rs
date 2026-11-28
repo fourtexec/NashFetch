@@ -26,6 +26,7 @@ pub struct Snapshot {
     pub memory: Option<Usage>,
     pub swap: Option<Usage>,
     pub root_disk: Option<Usage>,
+    pub btrfs: Vec<crate::btrfs::Volume>,
     pub desktop: Option<String>,
     pub shell: Option<String>,
 }
@@ -166,6 +167,7 @@ impl Snapshot {
             memory,
             swap,
             root_disk,
+            btrfs: crate::btrfs::collect(),
             desktop: env::var("XDG_CURRENT_DESKTOP").ok(),
             shell: env::var("SHELL").ok(),
         }

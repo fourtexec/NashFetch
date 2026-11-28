@@ -58,6 +58,41 @@ fn load_icon(names: &[&str], extra: Option<&str>) -> Option<DynamicImage> {
     None
 }
 
+fn builtin(id: &str) -> Option<DynamicImage> {
+    let id = match id {
+        "arch" => "archlinux",
+        "rhel" => "redhat",
+        "rocky" => "rocky-linux",
+        "raspbian" => "raspberry-pi",
+        "opensuse-leap" => "leap",
+        "opensuse-tumbleweed" => "tumbleweed",
+        "endeavouros" => "endeavour",
+        "guix" => "gnu-guix",
+        "pop" => "pop-os",
+        "kali" => "kali-linux",
+        "neon" => "kde-neon",
+        "mx" => "mxlinux",
+        "qubes" => "qubesos",
+        "vanillaos" => "vanilla",
+        "plasma" | "kde" => "kde-plasma",
+        "pwsh" => "powershell",
+        "nushell" => "nu",
+        "nash" => return image::load_from_memory(include_bytes!("../assets/nash-mark.png")).ok(),
+        "termux" => {
+            return image::load_from_memory(include_bytes!("../assets/icons/termux.png")).ok();
+        }
+        other => other,
+    };
+    let index = include_str!("../assets/icons/catalog.txt")
+        .lines()
+        .position(|name| name == id)? as u32;
+    static SHEET: std::sync::LazyLock<DynamicImage> = std::sync::LazyLock::new(|| {
+        image::load_from_memory(include_bytes!("../assets/icons/catalog.png"))
+            .expect("embedded icon sheet")
+    });
+    Some(SHEET.crop_imm(index % 8 * 64, index / 8 * 64, 64, 64))
+}
+
 pub fn discover(shell: Option<&str>) -> Vec<(String, DynamicImage)> {
     let release = fs::read_to_string("/etc/os-release")
         .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
@@ -69,18 +104,38 @@ pub fn discover(shell: Option<&str>) -> Vec<(String, DynamicImage)> {
             .unwrap_or("")
             .trim_matches(['"', '\''])
     };
-    let id = field("ID=");
+    let id = if crate::platform::termux() {
+        "termux"
+    } else {
+        field("ID=")
+    };
     let mut logos = Vec::new();
     if let Some(img) = load_icon(
         &[id, field("LOGO="), &format!("distributor-logo-{id}")],
         (id == "ubuntu").then_some("icons/Yaru/256x256/places/start-here.png"),
-    ) {
+    )
+    .or_else(|| builtin(id))
+    .or_else(|| field("ID_LIKE=").split_whitespace().find_map(builtin))
+    .or_else(|| builtin("tux"))
+    {
         logos.push((id.to_owned(), img));
     }
     if let Some(name) = shell.and_then(|s| Path::new(s).file_name()?.to_str())
         && let Some(img) = load_icon(&[name], None)
+            .or_else(|| builtin(name))
+            .or_else(|| builtin("terminal"))
     {
         logos.push((name.into(), img));
+    }
+    if let Ok(desktop) = env::var("XDG_CURRENT_DESKTOP") {
+        for name in desktop.to_lowercase().split(':').rev() {
+            if let Some(img) = builtin(name) {
+                if name != id {
+                    logos.push((name.into(), img));
+                }
+                break;
+            }
+        }
     }
     logos
 }
