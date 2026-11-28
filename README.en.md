@@ -31,6 +31,8 @@ The interface follows the system locale. Use `--lang en` or `--lang ru` for one 
 
 The bundled catalog covers 84 distribution, desktop and shell icons, plus the separate Termux launcher and Nash mark. Custom PNGs take precedence. See the [artwork credits and licenses](assets/icons/NOTICE.md). The bottom-right clock displays local time. Choose a center emblem in settings or try `nashfetch --motif tree --animation snow` and `nashfetch --motif gta-vi --theme dusk`.
 
+To hide individual sidebar icons, add `"hidden_icons": ["nash", "gnome"]` to the NashFetch configuration. Icon names are case-insensitive.
+
 Mounted Btrfs filesystems have a dedicated available-space readout. When btrfs-progs is installed, the dashboard also reports estimated logical free space and physical device usage. Subvolume mounts of the same device are grouped. Read the `btrfs` array in JSON for byte counts.
 
 ## Build

@@ -504,7 +504,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             .transpose()?;
         let mut view = Dashboard {
             icons: if tty && !args.no_art && custom.is_none() {
-                logos::discover(s.shell.as_deref())
+                logos::discover(s.shell.as_deref(), &prefs.hidden_icons)
             } else {
                 Vec::new()
             },

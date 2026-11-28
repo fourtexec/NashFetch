@@ -93,7 +93,7 @@ fn builtin(id: &str) -> Option<DynamicImage> {
     Some(SHEET.crop_imm(index % 8 * 64, index / 8 * 64, 64, 64))
 }
 
-pub fn discover(shell: Option<&str>) -> Vec<(String, DynamicImage)> {
+pub fn discover(shell: Option<&str>, hidden: &[String]) -> Vec<(String, DynamicImage)> {
     let release = fs::read_to_string("/etc/os-release")
         .or_else(|_| fs::read_to_string("/usr/lib/os-release"))
         .unwrap_or_default();
@@ -137,6 +137,7 @@ pub fn discover(shell: Option<&str>) -> Vec<(String, DynamicImage)> {
             }
         }
     }
+    logos.retain(|(name, _)| !hidden.iter().any(|id| id.eq_ignore_ascii_case(name)));
     logos
 }
 
