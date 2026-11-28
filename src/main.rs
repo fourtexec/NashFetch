@@ -461,6 +461,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         if capable && io::stdin().is_terminal() && !args.once && !args.no_motion {
             if platform::termux() {
                 platform::daily_update();
+                cache::warm_termux();
             }
             return Ok(ui::open(&mut out, &mut view, &s, args.settings)?);
         }

@@ -19,7 +19,7 @@ If the release download fails, the installer retries from the repository’s rel
 
 Use the same install command on an ARM64 phone or x86-64 emulator running Android 7 or later. Install missing tools with `pkg install wget tar coreutils util-linux`. The installer selects the native Android build and places a launcher in `$PREFIX/bin`. Run `nashfetch` or `nashfetch --once`.
 
-The disk ring measures the filesystem containing your Termux home. The extension breakdown covers accessible files inside your home directory. Android may restrict process lists and CPU counters. Open the disk detail to build its first cache, or rebuild it with `nashfetch refresh-cache`. Opening the interactive dashboard checks for updates in the background at most once per day. Set `NASHFETCH_NO_AUTOUPDATE=1` to disable this, or run `sh ~/.local/share/nashfetch/update.sh --update` manually.
+The disk ring measures the filesystem containing your Termux home. The extension breakdown covers accessible files inside your home directory. Android may restrict process lists and CPU counters. Opening the dashboard warms the home-directory cache in the background if it is missing or more than 12 hours old. Rebuild it manually with `nashfetch refresh-cache`. Opening the interactive dashboard checks for updates in the background at most once per day. Set `NASHFETCH_NO_AUTOUPDATE=1` to disable this, or run `sh ~/.local/share/nashfetch/update.sh --update` manually.
 
 ## Controls
 

@@ -88,6 +88,15 @@ fn collect(cancel: &AtomicBool) -> io::Result<Snapshot> {
     })
 }
 
+const TERMUX_MAX_AGE: u64 = 12 * 60 * 60;
+
+pub fn warm_termux() {
+    // The UI can keep showing the last complete snapshot during a refresh.
+    std::thread::spawn(|| {
+        let _ = refresh(&AtomicBool::new(false), false);
+    });
+}
+
 pub fn refresh(cancel: &AtomicBool, force: bool) -> io::Result<Vec<String>> {
     let location = directory().and_then(|dir| {
         fs::create_dir_all(&dir)?;
@@ -116,7 +125,11 @@ pub fn refresh(cancel: &AtomicBool, force: bool) -> io::Result<Vec<String>> {
             Err(std::fs::TryLockError::Error(e)) => return Err(e),
         }
     }
-    if !force && let Ok(snapshot) = read(&dir) {
+    if !force
+        && let Ok(snapshot) = read(&dir)
+        && (!crate::platform::termux()
+            || now().saturating_sub(snapshot.updated_at) < TERMUX_MAX_AGE)
+    {
         return Ok(snapshot.rows());
     }
     let snapshot = collect(cancel)?;

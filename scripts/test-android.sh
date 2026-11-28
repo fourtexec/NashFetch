@@ -29,3 +29,33 @@ PY
 adb shell "cd $device && HOME=$device/home ./nashfetch refresh-cache && test -s home/.cache/nashfetch/termux-home/file-types-v1.json"
 adb shell -tt "stty cols 90 rows 28; cd $device && HOME=$device/home TERM=xterm-256color ./nashfetch --once --lang en" > "$RUNNER_TEMP/dashboard"
 grep -a 'Android' "$RUNNER_TEMP/dashboard"
+# Exercise the normal mobile entry point with an actual Android pseudo-terminal.
+python3 - "$device" <<'PY'
+import os, select, subprocess, sys, time
+root = sys.argv[1]
+cmd = f"stty cols 45 rows 32; cd {root} && HOME={root}/home TERM=xterm-256color ./nashfetch --lang en"
+with subprocess.Popen(["adb", "shell", "-tt", cmd], stdin=subprocess.PIPE, stdout=subprocess.PIPE) as panel:
+    def wait_for(text):
+        deadline = time.monotonic() + 15
+        received = bytearray()
+        while time.monotonic() < deadline:
+            if select.select([panel.stdout], [], [], 0.25)[0]:
+                data = os.read(panel.stdout.fileno(), 65536)
+                if not data:
+                    break
+                received.extend(data)
+                if text.encode() in received:
+                    return
+        raise RuntimeError(f"Android TUI did not display {text!r}")
+    try:
+        wait_for("S settings")
+        panel.stdin.write(b"2")
+        panel.stdin.flush()
+        wait_for("Home")
+        panel.stdin.write(b"q")
+        panel.stdin.flush()
+        assert panel.wait(timeout=10) == 0
+    finally:
+        if panel.poll() is None:
+            panel.kill()
+PY
