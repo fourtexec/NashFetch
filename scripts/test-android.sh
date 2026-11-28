@@ -7,15 +7,22 @@ image='system-images;android-30;google_apis;x86_64'
 sdkmanager "$image" 'platform-tools' 'emulator' >/dev/null
 echo no | avdmanager create avd --force --name nashfetch --package "$image" >/dev/null
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
-emulator -avd nashfetch -no-window -no-snapshot -no-audio -gpu swiftshader_indirect -port 5554 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+adb start-server
+emulator -avd nashfetch -no-window -no-snapshot -no-audio -no-boot-anim -gpu software -memory 2048 -partition-size 1024 -port 5554 > "$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
-trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+cleanup() {
+    status=$?
+    if ((status)); then tail -100 "$RUNNER_TEMP/emulator.log"; adb devices -l; df -h "$HOME"; fi
+    kill "$emulator_pid" 2>/dev/null || true
+}
+trap cleanup EXIT
 export ANDROID_SERIAL=emulator-5554
-timeout 300 adb wait-for-device
-for i in {1..120}; do
-    if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]]; then break; fi
+for i in {1..150}; do
+    kill -0 "$emulator_pid"
+    if [[ "$(timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]]; then break; fi
     sleep 2
 done
+test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
 device=/data/local/tmp/nashfetch-test
 adb shell "mkdir -p $device/home"
 adb push target/x86_64-linux-android/release/nashfetch "$device/nashfetch"
