@@ -5,7 +5,14 @@ sdk=${ANDROID_HOME:?}
 export PATH="$sdk/platform-tools:$sdk/emulator:$sdk/cmdline-tools/latest/bin:$PATH"
 image='system-images;android-30;google_apis;x86_64'
 sdkmanager "$image" 'platform-tools' 'emulator' >/dev/null
-echo no | avdmanager create avd --force --name nashfetch --package "$image" >/dev/null
+export ANDROID_USER_HOME="$RUNNER_TEMP/nashfetch-android"
+export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+avd_path="$ANDROID_AVD_HOME/nashfetch.avd"
+mkdir -p "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd --force --name nashfetch --package "$image" --path "$avd_path"
+test -f "$avd_path/config.ini"
+printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-30\n' "$avd_path" > "$ANDROID_AVD_HOME/nashfetch.ini"
+emulator -list-avds | grep -Fx nashfetch
 sudo setfacl -m "u:$(id -un):rw" /dev/kvm
 adb start-server
 emulator -avd nashfetch -no-window -no-snapshot -no-audio -no-boot-anim -gpu software -memory 2048 -partition-size 1024 -port 5554 > "$RUNNER_TEMP/emulator.log" 2>&1 &
