@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for NashFetch updates daily
+
+[Timer]
+OnCalendar=daily
+Persistent=true
+RandomizedDelaySec=30min
+
+[Install]
+WantedBy=timers.target

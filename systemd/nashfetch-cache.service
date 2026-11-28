@@ -1,0 +1,8 @@
+[Unit]
+Description=Collect disk usage by file type for Nashfetch
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/nashfetch refresh-cache
+Nice=15
+IOSchedulingClass=idle

@@ -1,0 +1,31 @@
+# NashFetch
+
+![NashFetch terminal logo](assets/nashfetch.png)
+
+An interactive Linux system dashboard written in Rust. Click the outer memory ring to inspect processes by RSS or the inner disk ring to browse allocated space by file extension.
+
+## Install
+
+On x86-64 or ARM64 Linux with wget, tar, flock and GNU coreutils:
+
+```sh
+wget -qO- https://raw.githubusercontent.com/fourtexec/NashFetch/main/install.sh | sh
+nashfetch --lang en
+```
+
+The installer verifies the release archive against its published SHA-256 checksum and installs the executable in `~/.local/bin`. Add that directory to your PATH if needed. With user systemd available it enables background disk indexing and daily stable-release updates. Disable updates with `systemctl --user disable --now nashfetch-update.timer`. Run a manual check with `~/.local/share/nashfetch/update.sh --update`.
+
+## Controls
+
+Press **1** for memory, **2** for disk, **S** for settings, **Esc** to return, and **Q** to quit. Use the arrow keys to adjust settings and **Enter** to save them. Choose a theme, a scene, an animation and which metrics to display. Settings are stored in `$XDG_CONFIG_HOME/nashfetch/config.json` or `~/.config/nashfetch/config.json`.
+
+The interface follows the system locale. Use `--lang en` or `--lang ru` for one run or select a language in settings. For a single snapshot use `--once`; for raw metrics use `--json`. Add `--sample` for CPU utilization. Run `nashfetch --help` for all options.
+
+## Build
+
+```sh
+cargo build --release --locked
+cargo test --locked
+```
+
+[MIT license](LICENSE) · [Русская документация](README.md)

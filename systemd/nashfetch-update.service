@@ -1,0 +1,6 @@
+[Unit]
+Description=Update NashFetch from its latest stable GitHub release
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/share/nashfetch/update.sh --update

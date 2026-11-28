@@ -1,0 +1,10 @@
+[Unit]
+Description=Warm the Nashfetch disk cache after login
+
+[Timer]
+OnStartupSec=2min
+OnUnitInactiveSec=12h
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
